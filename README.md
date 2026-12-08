@@ -82,6 +82,39 @@ and its offline copy by the host, and only in a secure context: https, or `http:
 application: their installations and data stay with it. Put a reverse proxy with a certificate (nginx, Caddy, Traefik, a tunnel) in front of
 the container.
 
+**TLS in the container itself**, where no reverse proxy stands in front. nginx of the image reads every file of `/etc/nginx/conf.d`:
+mount one more beside the one of the image, under a name of its own (a file named `default.conf` there, or a folder mounted over
+`conf.d`, replaces the configuration of the image, and nothing listens on 8080). `tls.conf`:
+
+```nginx
+server {
+    listen 8443 ssl;
+    http2 on;
+
+    ssl_certificate     /ssl/cert.crt;
+    ssl_certificate_key /ssl/cert.key;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}
+```
+
+```yaml
+    ports:
+      - "443:8443"
+    volumes:
+      - ./tls.conf:/etc/nginx/conf.d/tls.conf:ro
+      - ./ssl:/ssl:ro
+      - ./config:/usr/share/nginx/lite/config:ro
+```
+
+`cert.crt` is the certificate in PEM followed by the intermediate certificates of its chain, `cert.key` its private key. After a change
+of the volumes create the container again (`docker compose up -d`); after a new certificate restart it. The browsers of the users must
+trust the certificate: with one they do not trust the application is not installed and keeps no data on the device.
+
 The container answers `GET /health` with `Healthy`. Every answer is revalidated (`Cache-Control: no-cache` with an ETag), so a new version
 reaches the users at their next start.
 
@@ -130,6 +163,7 @@ A server of `Servers`:
 |---|---|---|
 | `Name` | required | The name shown in the application, at least 3 characters. |
 | `BaseUrl` | required | The base address of the FHIR® server, `https://...`. |
+| `CorsProxy` | none | The address of this server at a CORS proxy you run, `https://fhir-proxy.example.org/ehr`, for a server that does not let a browser read it. The requests go through the proxy, `BaseUrl` stays the address of the server itself. See [FHIR CORS Proxy](https://github.com/firechart/fhir-cors-proxy). |
 | `Uid` | a key from `BaseUrl` | A GUID that names the server in the addresses of its pages, bookmarks and recent pages. Give one to keep them when the address of the server changes. |
 | `FhirRelease` | from `/metadata` | `STU3`, `R4`, `R4B` or `R5`, for a server whose `/metadata` cannot be read. |
 | `PageSize` | `100` | The number of records on a page of a list (`_count`). |
@@ -165,4 +199,4 @@ the test patients of a public FHIR® server or [Synthea](https://synthetichealth
 ## License
 
 FireChart Browser Lite is free to use under the [FireChart Software License](https://firechart.org/legal/license). FHIR® and HL7® are
-registered trademarks of Health Level Seven International (HL7); their use does not constitute endorsement by HL7.
+registered trademarks of Health Level Seven International (HL7), their use does not constitute endorsement by HL7.
