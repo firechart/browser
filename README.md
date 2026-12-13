@@ -6,10 +6,12 @@ the browser. It works on Windows, macOS, Linux, iOS and Android, on a desktop, a
 
 - Website: [firechart.org](https://firechart.org)
 - Try it without installing anything: [lite.firechart.org](https://lite.firechart.org)
-- Documentation: [docs.firechart.org](https://docs.firechart.org)
+- Documentation: [firechart.org/docs](https://firechart.org/docs/)
 
-This repository holds no source code. It holds this README, the Docker image `ghcr.io/firechart/browser-lite` and the
-[issues](https://github.com/firechart/browser/issues).
+This repository holds no source code. It holds this README, the files to start Lite with Docker Compose
+([`docker-compose.yml`](docker-compose.yml), [`config/installation.json`](config/installation.json) with every option, and
+[`nginx/tls.conf`](nginx/tls.conf) for https without a reverse proxy), the Docker image
+`ghcr.io/firechart/browser-lite` and the [issues](https://github.com/firechart/browser/issues).
 
 ## Features
 
@@ -47,6 +49,20 @@ value sets and search parameters open with their element trees, cross references
 
 The image is static files served by nginx on port 8080: no database, no sign-in to the registry.
 
+**Quick start.** Clone this repository and start it:
+
+```sh
+git clone https://github.com/firechart/browser.git firechart-lite
+cd firechart-lite
+docker compose up -d
+```
+
+Open `http://localhost:8082`. Lite starts with two public test FHIR® servers, SMART Health IT and HAPI FHIR, from
+[`config/installation.json`](config/installation.json), and with the Conformance Browser. Put the address of your own FHIR® server in that
+file (see [Configuration](#configuration)) and reload the page. The options you may turn on are there in comments. Update: `docker compose pull && docker compose up -d`.
+
+**Without the repository**, one container:
+
 ```sh
 docker run -d --name firechart-lite -p 8082:8080 --restart unless-stopped ghcr.io/firechart/browser-lite:latest
 ```
@@ -59,61 +75,23 @@ docker run -d --name firechart-lite -p 8082:8080 --restart unless-stopped \
   ghcr.io/firechart/browser-lite:latest
 ```
 
-With Docker Compose, `docker-compose.yml`:
-
-```yaml
-services:
-  lite:
-    image: ghcr.io/firechart/browser-lite:latest   # or a version: ghcr.io/firechart/browser-lite:X.Y.Z
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:8082:8080"                      # behind a reverse proxy on the same host
-    volumes:
-      - ./config:/usr/share/nginx/lite/config:ro   # config/installation.json
-```
-
-```sh
-docker compose up -d          # start
-docker compose pull && docker compose up -d   # update
-```
-
 **Use https and a host name of its own** (`lite.example.org`). The browser keeps the data of the application (servers, bookmarks, packages)
 and its offline copy by the host, and only in a secure context: https, or `http://localhost`. Choose the host before your users install the
 application: their installations and data stay with it. Put a reverse proxy with a certificate (nginx, Caddy, Traefik, a tunnel) in front of
 the container.
 
-**TLS in the container itself**, where no reverse proxy stands in front. nginx of the image reads every file of `/etc/nginx/conf.d`:
-mount one more beside the one of the image, under a name of its own (a file named `default.conf` there, or a folder mounted over
-`conf.d`, replaces the configuration of the image, and nothing listens on 8080). `tls.conf`:
+**TLS in the container itself**, where no reverse proxy stands in front. The repository has it ready, turned off:
 
-```nginx
-server {
-    listen 8443 ssl;
-    http2 on;
+1. Put the certificate in `ssl/`: `cert.crt`, the certificate in PEM followed by the intermediate certificates of its chain, and
+   `cert.key`, its private key (`.gitignore` keeps them out of git).
+2. In [`nginx/tls.conf`](nginx/tls.conf) remove the `#` at the start of every line of the two `server` blocks: https on 443, and http on 80
+   that sends every address to https.
+3. In [`docker-compose.yml`](docker-compose.yml) remove the `#` before the lines marked `TLS`, then `docker compose up -d`.
 
-    ssl_certificate     /ssl/cert.crt;
-    ssl_certificate_key /ssl/cert.key;
-
-    location / {
-        proxy_pass http://127.0.0.1:8080;
-        proxy_set_header Host $http_host;
-        proxy_set_header X-Forwarded-Proto https;
-    }
-}
-```
-
-```yaml
-    ports:
-      - "443:8443"
-    volumes:
-      - ./tls.conf:/etc/nginx/conf.d/tls.conf:ro
-      - ./ssl:/ssl:ro
-      - ./config:/usr/share/nginx/lite/config:ro
-```
-
-`cert.crt` is the certificate in PEM followed by the intermediate certificates of its chain, `cert.key` its private key. After a change
-of the volumes create the container again (`docker compose up -d`); after a new certificate restart it. The browsers of the users must
-trust the certificate: with one they do not trust the application is not installed and keeps no data on the device.
+nginx of the image reads every file of `/etc/nginx/conf.d`, and `tls.conf` is mounted beside the one of the image, which keeps serving the
+application on 8080. Never name it `default.conf`: that replaces the configuration of the image, and nothing listens on 8080. After a new
+certificate restart the container (`docker compose restart`). The browsers of the users must trust the certificate: with one they do not
+trust the application is not installed and keeps no data on the device.
 
 The container answers `GET /health` with `Healthy`. Every answer is revalidated (`Cache-Control: no-cache` with an ETag), so a new version
 reaches the users at their next start.
@@ -124,7 +102,8 @@ computer, or put the server behind https. Every FHIR® server must allow the ori
 ## Configuration
 
 One optional file, `installation.json`, in the folder mounted at `/usr/share/nginx/lite/config`. It is read at every start of the application,
-so a change reaches every device the next time it opens Lite. Without the file Lite starts with no FHIR® server and without the Conformance
+so a change reaches every device the next time it opens Lite. Comments (`//` and `/* */`) and a comma after the last item are allowed, as in
+`appsettings.json` of .NET. Without the file Lite starts with no FHIR® server and without the Conformance
 Browser.
 
 ```json
@@ -155,6 +134,7 @@ Browser.
 | `Servers` | none | The FHIR® servers of your organization. Users see them marked *Organization* and cannot change or delete them. |
 | `AllowUserServers` | `false` | `true`: users add FHIR® servers of their own, kept on their device, beside those of the file. `false`: the servers of the file only. |
 | `ConformanceBrowser` | `false` | `true`: the menu *Packages* and the Conformance Browser. `false`: no menu, the pages are not found. |
+| `LogRequests` | `false` | `true`: the console of the browser shows each request to a FHIR® server in full. `false`: its type and the names of its search parameters only. |
 | `OfflinePackages` | none | The package service of FireChart, `https://app.firechart.org/api/offline-packages/`: users add packages of the FHIR® registry beyond the five that ship with the image (up to five). None: the five packages only. Needs `ConformanceBrowser`. |
 
 A server of `Servers`:
@@ -169,10 +149,9 @@ A server of `Servers`:
 | `PageSize` | `100` | The number of records on a page of a list (`_count`). |
 | `TimeoutSeconds` | `60` | How long one request may take, in seconds. |
 | `MaxGetUrlLength` | `2000` | The longest search sent as GET, in characters. A longer one goes as `POST _search`. |
-| `LoadAll` | `true` | `true`: a summary loads all its records before it is shown, behind a progress panel. `false`: each section appears as its records come. |
 | `Decimals` | `2` | The most decimal places of a value (up to 10). A value with more is rounded. |
 
-A file that is not valid JSON stops the application at its start: check it with `jq . installation.json` after an edit.
+A file that is not valid JSON stops the application at its start, and the console of the browser names the line of the mistake.
 
 ## FireChart Browser Enterprise (coming soon)
 

@@ -1,0 +1,58 @@
+// The configuration of FireChart Browser Lite, read at every start of the application: https://firechart.org/docs/configuration/
+//
+// Comments (// and /* */) and a comma after the last item are allowed: to turn an option on, remove the // before it.
+// Every browser can read this file: never put a password, a token or a client secret here.
+{
+  "FireChart": {
+    // The FHIR servers of your organization. Users see them first, in this order, marked Organization, and cannot change or delete them.
+    // Put your own server here
+    "Servers": [
+      {
+        // A GUID that names the server in the addresses of its pages, bookmarks and recent pages. Without it a key is made from BaseUrl;
+        // give one to keep the bookmarks when the address of the server changes
+        "Uid": "8f07e128-dd4c-49eb-b51d-94a0d30b66f6",
+        // The name shown in the application, at least 3 characters
+        "Name": "SMART Health IT",
+        // The base address of the FHIR server. A page on https cannot read a server on plain http
+        "BaseUrl": "https://r4.smarthealthit.org",
+      },
+      {
+        "Uid": "890a1b03-7f63-4766-bbfe-e85fea378511",
+        "Name": "HAPI FHIR",
+        "BaseUrl": "https://hapi.fhir.org/baseR4",
+
+        // The fields below are the defaults: change one only when a server needs it
+
+        // The number of records a list asks for at once (_count)
+        "PageSize": 100,
+        // The longest time for one request, in seconds
+        "TimeoutSeconds": 60,
+        // The longest search sent as GET, in characters: a longer one goes as POST _search
+        "MaxGetUrlLength": 2000,
+        // The most decimal places of a value (up to 10): a value with more is rounded
+        "Decimals": 2,
+
+        // STU3, R4, R4B or R5, for a server whose /metadata cannot be read. Without it the release is read from /metadata
+        // "FhirRelease": "R4",
+
+        // The address of this server at a CORS proxy you run, for a server that does not let a browser read it
+        // (https://github.com/firechart/fhir-cors-proxy). The requests go through the proxy, BaseUrl stays the address of the server
+        // "CorsProxy": "https://fhir-proxy.example.org/hapi",
+      },
+    ],
+
+    // true: users add FHIR servers of their own, kept on their device, beside those above. false: the servers above only
+    "AllowUserServers": true,
+
+    // true: the menu Packages, the Conformance Browser and FHIR diff with the five packages of the image. false: no menu, the pages are not found
+    "ConformanceBrowser": true,
+
+    // Up to five more packages of the FHIR registry for each user, from the package service of FireChart (needs ConformanceBrowser).
+    // Every device then asks our server for the packages: turn it on only if your users need them
+    // "OfflinePackages": "https://app.firechart.org/api/offline-packages/",
+
+    // true: the console of the browser shows every request to a FHIR server in full, with the identifiers of the patients in its search.
+    // For a test installation only, where a developer repeats a request in another tool. false: the type and the names of the parameters
+    // "LogRequests": true,
+  },
+}

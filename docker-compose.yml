@@ -1,0 +1,24 @@
+# FireChart Browser Lite with the FHIR servers of config/installation.json.
+#
+#   docker compose up -d                          start, then open http://localhost:8082
+#   docker compose pull && docker compose up -d   update
+#
+# Behind a reverse proxy with https, keep the port on 127.0.0.1 and let the proxy reach it. Without a proxy, turn on https in the container:
+# the lines marked "TLS" below and nginx/tls.conf.
+services:
+  lite:
+    image: ghcr.io/firechart/browser-lite:latest   # or a version: ghcr.io/firechart/browser-lite:X.Y.Z
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8082:8080"
+      # - "443:8443"                               # TLS: https
+      # - "80:8081"                                # TLS: http, sent to https
+    volumes:
+      - ./config:/usr/share/nginx/lite/config:ro   # config/installation.json, read at every start of the application
+      # - ./nginx/tls.conf:/etc/nginx/conf.d/tls.conf:ro   # TLS: the server on 8443 (never name it default.conf)
+      # - ./ssl:/ssl:ro                                    # TLS: cert.crt and cert.key
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
