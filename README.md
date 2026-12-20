@@ -22,7 +22,7 @@ This repository holds no source code. It holds this README, the files to start L
   type, with the codes to choose from taken from your server;
 - the page of every record, as a readable view or as its source, with its references one click away;
 - the **patient summary** in the sections of the HL7® International Patient Summary (problems, medications, allergies, immunizations,
-  procedures, results and vital signs with their trends) and the **encounter summary**, each on one page, ready to print;
+  procedures, results and vital signs with their trends) and the **encounter summary**, each on one page;
 - a query of your own to the server, its answer as cards, as source or as the graph of a Bundle.
 
 **Conformance Browser.** The core specification of FHIR® STU3, R4, R4B and R5 and US Core ship with the application. Profiles, extensions,
@@ -43,7 +43,8 @@ value sets and search parameters open with their element trees, cross references
   adds up to five more packages of the FHIR® registry.
 - **The look is FireChart's.** No logo of your organization and no FHIR® themes of your own (cards, summaries and search forms).
 - **No embedding.** Lite cannot be shown in a frame of another site and has no JavaScript SDK.
-- **No server of its own.** Users, roles, sign-in and an audit trail belong to FireChart Suite.
+- **No print.** Printing a patient summary and saving it as an IPS document are of Browser Enterprise.
+- **No server of its own.** Lite has no users, roles, sign-in or audit trail. Your FHIR® server decides what a user may read.
 
 ## Installation with Docker
 
@@ -59,7 +60,12 @@ docker compose up -d
 
 Open `http://localhost:8082`. Lite starts with two public test FHIR® servers, SMART Health IT and HAPI FHIR, from
 [`config/installation.json`](config/installation.json), and with the Conformance Browser. Put the address of your own FHIR® server in that
-file (see [Configuration](#configuration)) and reload the page. The options you may turn on are there in comments. Update: `docker compose pull && docker compose up -d`.
+file (see [Configuration](#configuration)) and reload the page. The options you may turn on are there in comments. Update:
+`docker compose pull`, then `docker compose up -d`.
+
+The compose file publishes the port on `127.0.0.1` only, so Lite opens on the computer that runs it. For the other people of your network,
+give it https and a host name (below): an address such as `http://192.168.1.10:8082` is not a secure context, and the browser keeps no data
+of the application there.
 
 **Without the repository**, one container:
 
@@ -67,7 +73,8 @@ file (see [Configuration](#configuration)) and reload the page. The options you 
 docker run -d --name firechart-lite -p 8082:8080 --restart unless-stopped ghcr.io/firechart/browser-lite:latest
 ```
 
-Open `http://localhost:8082`. With a configuration file (below) in `./config/installation.json`:
+Open `http://localhost:8082`. This publishes the port on every interface of the host; add `127.0.0.1:` before `8082` to keep it local, as
+the compose file does. With a configuration file (below) in `./config/installation.json`:
 
 ```sh
 docker run -d --name firechart-lite -p 8082:8080 --restart unless-stopped \
@@ -111,13 +118,13 @@ Browser.
   "FireChart": {
     "Servers": [
       {
-        "Name": "HAPI FHIR",
-        "BaseUrl": "https://hapi.fhir.org/baseR4"
+        "Name": "My FHIR server",
+        "BaseUrl": "https://fhir.example.org/fhir"
       },
       {
-        "Uid": "ddf7857b-6542-48d7-8953-308b40bf5fe6",
-        "Name": "Firely Server",
-        "BaseUrl": "https://server.fire.ly/r4",
+        "Uid": "890a1b03-7f63-4766-bbfe-e85fea378511",
+        "Name": "HAPI FHIR",
+        "BaseUrl": "https://hapi.fhir.org/baseR4",
         "PageSize": 50,
         "TimeoutSeconds": 30
       }
@@ -143,7 +150,7 @@ A server of `Servers`:
 |---|---|---|
 | `Name` | required | The name shown in the application, at least 3 characters. |
 | `BaseUrl` | required | The base address of the FHIR® server, `https://...`. |
-| `CorsProxy` | none | The address of this server at a CORS proxy you run, `https://fhir-proxy.example.org/ehr`, for a server that does not let a browser read it. The requests go through the proxy, `BaseUrl` stays the address of the server itself. See [FHIR CORS Proxy](https://github.com/firechart/fhir-cors-proxy). |
+| `CorsProxy` | none | The address of this server at a CORS proxy you run, `https://fhir-proxy.example.org/ehr`, for a server that does not let a browser read it. The requests go through the proxy, `BaseUrl` stays the address of the server itself. See [our CORS proxy for FHIR® servers](https://github.com/firechart/fhir-cors-proxy). |
 | `Uid` | a key from `BaseUrl` | A GUID that names the server in the addresses of its pages, bookmarks and recent pages. Give one to keep them when the address of the server changes. |
 | `FhirRelease` | from `/metadata` | `STU3`, `R4`, `R4B` or `R5`, for a server whose `/metadata` cannot be read. |
 | `PageSize` | `100` | The number of records on a page of a list (`_count`). |
@@ -153,8 +160,9 @@ A server of `Servers`:
 
 A file that is not valid JSON stops the application at its start, and the console of the browser names the line of the mistake.
 
-## FireChart Browser Enterprise (coming soon)
+## FireChart Browser Enterprise
 
+In development, with a public demo at [enterprise.firechart.org](https://enterprise.firechart.org) over our test FHIR® server.
 Everything of Lite, and:
 
 - **Every way of access**: Basic authentication, a token, OAuth2 and SMART on FHIR®, for protected FHIR® servers too.
@@ -164,6 +172,8 @@ Everything of Lite, and:
 - **Your logo and your FHIR® themes**: your own cards, summaries and search forms, made in the FireChart Designer.
 - **Inside your own application**: the Clinical Browser and the Bundle Visualizer in your product or portal, in a frame or with the
   JavaScript SDK.
+- **The patient summary on paper and as an IPS document**: printed with the sections you choose, and saved as a FHIR® document in the
+  form of the HL7® International Patient Summary.
 
 News of it will be on [firechart.org](https://firechart.org).
 
@@ -178,4 +188,4 @@ the test patients of a public FHIR® server or [Synthea](https://synthetichealth
 ## License
 
 FireChart Browser Lite is free to use under the [FireChart Software License](https://firechart.org/legal/license). FHIR® and HL7® are
-registered trademarks of Health Level Seven International (HL7), their use does not constitute endorsement by HL7.
+registered trademarks of Health Level Seven International (HL7). Their use does not constitute endorsement by HL7.
